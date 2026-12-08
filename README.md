@@ -75,6 +75,16 @@ Notes on the data:
   bug in its peak estimate (zero estimate gave a zero target). Both are recorded in `data/run_all.log`.
 * Runs that were not performed are recorded with `"status": "not run"` and a reason; nothing is extrapolated.
 * Walker JSON prints a certificate of 1e308 when a traversal was aborted by its time limit (no certificate).
+* Double-precision range (added 2026-12-08). Walk weights, divided differences and subtree bounds are plain
+  doubles, so on deep walks (hundreds of steps) with large weights one factor can underflow or overflow while
+  the product is representable. The walker now (i) recomputes a subtree bound in the log domain whenever one
+  of its factors is below DBL_MIN, so a subtree is never pruned on an underflowed bound; (ii) adds to the
+  certificate a bound on any contribution lost to an underflowed divided difference (|coef| min(DBL_MIN,
+  t^r/r!) e^{c0 t}, when above ~1e-292); and (iii) aborts with `abort_reason` "range: ..." on a non-finite
+  walk weight or divided difference instead of printing NaN. `stats` reports `range_bound_fixes`,
+  `range_loss_events` and `range_loss_max`. None of these fire in any archived run (walk depth <= 17); on
+  weighted chains of length 600 that previously returned 0 or NaN, the certificate now bounds the error or the
+  run aborts.
 
 ## Walker spec format
 

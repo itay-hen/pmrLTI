@@ -355,6 +355,9 @@ template <class Model, class S> struct Walker {
     vector<double> visits_by_depth, contrib_by_depth, pruned_mass_by_depth;
     bool use_uniform = false, use_horizon = false, aborted = false; string abort_reason;
     vector<double> Gh, Gf, gh, gf;  // horizon tables
+    vector<double> lGh, lGf, lgh, lgf;  // their logarithms, for the range guard (bound_range_ok)
+    vector<double> lPh;                 // log of Ph, likewise
+    int sub_g = 1 << 30, sub_G = 1 << 30;   // first index where gh/gf, resp. Gh/Gf, is below DBL_MIN
     vector<double> mu_pow, beta_pow; double inv1mmu = 0;
     double t_start = 0;
 
@@ -383,7 +386,7 @@ template <class Model, class S> struct Walker {
             double h = -re(M.diag(kv.first)); for (auto& cv : kv.second) { s_inf = std::max(s_inf, std::abs(cv.second)); s_hinv_inf = std::max(s_hinv_inf, h > 0 ? std::abs(cv.second) / h : 1e300); } }
         // allocate
         nbuf.assign(Qtot + 1, {});
-        path.assign(Qtot + 1, 0); Wp.assign(Qtot + 1, S(0)); Ph.assign(Qtot + 1, 0.0); y.assign(Qtot + 1, S(0));
+        path.assign(Qtot + 1, 0); Wp.assign(Qtot + 1, S(0)); Ph.assign(Qtot + 1, 0.0); lPh.assign(Qtot + 1, 0.0); y.assign(Qtot + 1, S(0));
         if (!sp.countonly) { rowsd.assign(Qtot + 1, vector<S>()); trajd.assign(Qtot + 1, vector<S>()); }
         out.assign((size_t)nrows * ncols * pat.size() * (T + 1), NAcc<S>()); outabs.assign(out.size(), 0.0);
         visits_by_depth.assign(Qmax + 1, 0); contrib_by_depth.assign(Qmax + 1, 0); pruned_mass_by_depth.assign(Qmax + 2, 0);
@@ -407,13 +410,14 @@ template <class Model, class S> struct Walker {
             fprintf(stderr, "finite-horizon table too long (beta*t too large) and uniform bound unavailable\n"); exit(5);
         }
         nmax += (int)need;
-        gh.assign(nmax + 1, 0); gf.assign(nmax + 1, 0);
+        gh.assign(nmax + 1, 0); gf.assign(nmax + 1, 0); lgh.assign(nmax + 1, 0); lgf.assign(nmax + 1, 0);
         for (int n = 0; n <= nmax; n++) {
             double lf = std::lgamma(n + 1.0), lg;
             if (n == 0) lg = (w >= 0) ? w * Tm : 0.0;
             else { double ts = (w < 0) ? std::min(Tm, n / -w) : Tm; lg = w * ts + n * std::log(ts) - lf; }
             gh[n] = std::exp(lg);
             gf[n] = std::exp(std::max(w, 0.0) * Tm + (n + 1) * std::log(Tm) - std::lgamma(n + 2.0));
+            lgh[n] = lg; lgf[n] = std::max(w, 0.0) * Tm + (n + 1) * std::log(Tm) - std::lgamma(n + 2.0);
         }
         Gh.assign(nmax + 2, 0); Gf.assign(nmax + 2, 0);
         // rigorous tail beyond nmax: for n >= |w| Tm the sup sits at t = Tm, so successive
@@ -423,6 +427,15 @@ template <class Model, class S> struct Walker {
         Gh[nmax + 1] = (b > 0) ? gh[nmax] * rho_h / (1 - rho_h) / b : 0.0;
         Gf[nmax + 1] = (b > 0) ? gf[nmax] * rho_f / (1 - rho_f) / b : 0.0;
         for (int n = nmax; n >= 0; n--) { Gh[n] = gh[n] + b * Gh[n + 1]; Gf[n] = gf[n] + b * Gf[n + 1]; }
+        lGh.assign(nmax + 2, -INFINITY); lGf.assign(nmax + 2, -INFINITY);
+        if (b > 0) { lGh[nmax + 1] = lgh[nmax] + std::log(rho_h / (1 - rho_h) / b); lGf[nmax + 1] = lgf[nmax] + std::log(rho_f / (1 - rho_f) / b); }
+        const double DMIN = 2.2250738585072014e-308; sub_g = sub_G = 1 << 30;
+        for (int n = 0; n <= nmax; n++) if (gh[n] < DMIN || gf[n] < DMIN) { sub_g = n; break; }
+        for (int n = 0; n <= nmax + 1; n++) if (Gh[n] < DMIN || Gf[n] < DMIN) { sub_G = n; break; }
+        for (int n = nmax; n >= 0; n--) {
+            lGh[n] = b > 0 ? logadd(lgh[n], std::log(b) + lGh[n + 1]) : lgh[n];
+            lGf[n] = b > 0 ? logadd(lgf[n], std::log(b) + lGf[n + 1]) : lgf[n];
+        }
     }
 
     // ---- temporal kernel: row r (all levels) and trajectory r
@@ -477,6 +490,7 @@ template <class Model, class S> struct Walker {
             int rr = q + (int)E.size();
             for (auto& rc : srow[si]) for (auto& cc : qcol[sidx]) {
                 S coef = rc.second * Wp[q] * cc.second;
+                if (!range_ok(coef, rr, !E.empty())) { if (valid > q) valid = q; return; }
                 size_t base = (((size_t)rc.first * ncols + cc.first) * pat.size() + pi) * (T + 1);
                 for (int k = 0; k <= T; k++) { S tv = coef * V(rr, k); out[base + k].add(tv); outabs[base + k] += std::abs(tv); }
             }
@@ -486,9 +500,65 @@ template <class Model, class S> struct Walker {
         if (valid > q) valid = q;
     }
 
+    // Range guard (contributions). Divided differences and walk weights are plain doubles, multiplied only
+    // here (the output is later scaled by e^{c0 t}). A contribution that is not finite aborts the run. A
+    // divided difference below DBL_MIN may have lost a value that is still representable after the weight
+    // is applied; with |f_t[y_0..y_r]| <= t^r / r! (shifted nodes have Re y <= 0), the loss is at most
+    // |coef| min(DBL_MIN, t^r/r!) e^{Re(c0) t}, and when that exceeds 2^52 DBL_MIN (~1e-292) it is added
+    // to the certificate (cert_h, or cert_f for appended input nodes) and counted in range_loss.
+    bool range_ok(S coef, int rr, bool forced) {
+        const double ac = std::abs(coef);
+        if (!std::isfinite(ac)) { aborted = true; abort_reason = "range: walk weight overflow at depth " + std::to_string(rr); return false; }
+        const double DMIN = 2.2250738585072014e-308, lmin = std::log(DMIN), lthr = std::log(4503599627370496.0 * DMIN);
+        double lloss = -INFINITY;
+        for (int k = 1; k <= T; k++) {
+            const double af = std::abs(V(rr, k));
+            if (!std::isfinite(af)) { aborted = true; abort_reason = "range: non-finite divided difference at depth " + std::to_string(rr); return false; }
+            if (af < DMIN && ac > 0) {
+                const double t = k * dt, lf = rr * std::log(t) - std::lgamma(rr + 1.0);
+                lloss = std::max(lloss, std::log(ac) + std::min(lmin, lf) + re(c0) * t);
+            }
+        }
+        if (lloss > lthr) {
+            const double loss = std::exp(lloss);
+            if (!std::isfinite(loss)) { aborted = true; abort_reason = "range: underflow loss bound overflows at depth " + std::to_string(rr); return false; }
+            (forced ? cert_f : cert_h).add(loss); range_loss_n++; range_loss_max = std::max(range_loss_max, loss);
+        }
+        return true;
+    }
+    double range_loss_n = 0, range_loss_max = 0, range_bound_fixes = 0;
+
+    static double logadd(double a, double b) {
+        if (a == -INFINITY) return b; if (b == -INFINITY) return a;
+        const double m = std::max(a, b); return m + std::log1p(std::exp(std::min(a, b) - m));
+    }
+    // Range guard (pruning). child_bounds multiplies plain doubles (the walk weight, prod 1/h, and the horizon
+    // tables e^{wt} t^n/n!), so for deep walks a factor can underflow while the bound itself is representable;
+    // pruning on that value would drop a subtree that matters and certify it as negligible. When any factor is
+    // below DBL_MIN, the bounds are recomputed in the log domain (same formulas) and used instead.
+    void bound_logs(int q, u64 k, double absW, double& lbh, double& lbf) {
+        int sidx = find_source(k); double sk = 0, sk_over_h = 0;
+        if (sidx >= 0) { for (auto& cc : qcol[sidx]) sk = std::max(sk, std::abs(cc.second));
+            sk_over_h = sk / (-re((S)M.diag(k))); }
+        int dk = model_dist(k); int r0 = std::max(dk, 1);
+        const double la = std::log(absW); lbh = INFINITY; lbf = INFINITY;
+        if (use_uniform) {
+            const double lgt = r0 * std::log(bd.mu) + std::log(inv1mmu);
+            lbh = la + lPh[q - 1] + logadd(std::log(sk), lgt + std::log(s_inf));
+            lbf = la + lPh[q - 1] + logadd(std::log(sk_over_h), lgt + std::log(s_hinv_inf));
+        }
+        if (use_horizon) {
+            int n0 = q + r0; const double lpw = r0 * std::log(bd.beta);
+            double h2 = la + logadd(std::log(sk) + lgh[std::min(q, (int)lgh.size() - 1)], lpw + lGh[std::min(n0, (int)lGh.size() - 1)] + std::log(s_inf));
+            double f2 = la + logadd(std::log(sk) + lgf[std::min(q, (int)lgf.size() - 1)], lpw + lGf[std::min(n0, (int)lGf.size() - 1)] + std::log(s_inf));
+            lbh = std::min(lbh, h2); lbf = std::min(lbf, f2);
+        }
+    }
+
     // bounds for the subtree rooted at child k (appended at depth q); PhPrev = prod of 1/h over the
     // prefix up to the parent.  Uniform forms: h_k cancels except in the source term (see manuscript).
-    inline void child_bounds(int q, u64 k, double absW, double PhPrev, double& bh, double& bf) {
+    inline void child_bounds(int q, u64 k, double absW, double PhPrev, double& bh, double& bf, bool& sub) {
+        const double DMIN = 2.2250738585072014e-308; sub = false;
         int sidx = find_source(k); double sk = 0, sk_over_h = 0;
         if (sidx >= 0) { for (auto& cc : qcol[sidx]) sk = std::max(sk, std::abs(cc.second));
             sk_over_h = sk / (-re((S)M.diag(k))); }
@@ -498,13 +568,16 @@ template <class Model, class S> struct Walker {
             double gtail = (r0 < (int)mu_pow.size() ? mu_pow[r0] : std::pow(bd.mu, r0)) * inv1mmu;
             bh = absW * PhPrev * (sk + gtail * s_inf);
             bf = absW * PhPrev * (sk_over_h + gtail * s_hinv_inf);
+            sub |= PhPrev < DMIN || gtail < DMIN;
         }
         if (use_horizon) {
             int n0 = q + r0; double pw = (r0 < (int)beta_pow.size()) ? beta_pow[r0] : std::pow(bd.beta, r0);
             double h2 = absW * (sk * gh[std::min(q, (int)gh.size() - 1)] + pw * Gh[std::min(n0, (int)Gh.size() - 1)] * s_inf);
             double f2 = absW * (sk * gf[std::min(q, (int)gf.size() - 1)] + pw * Gf[std::min(n0, (int)Gf.size() - 1)] * s_inf);
             bh = std::min(bh, h2); bf = std::min(bf, f2);
+            sub |= q >= sub_g || n0 >= sub_G;   // indices past the table ends are clamped to the last entry
         }
+        sub |= bh < DMIN || bf < DMIN;
     }
     inline int model_dist(u64 k) const { return has_dist ? M.dist(k) : (find_source(k) >= 0 ? 0 : 1); }
     bool has_dist = false;
@@ -522,17 +595,20 @@ template <class Model, class S> struct Walker {
         auto& nb = nbuf[q];
         S dj = (S)M.gather(j, nb);                 // in-edges of j and its diagonal, one pass
         y[q] = dj - c0;
-        if (use_uniform) Ph[q] = (q == 0 ? 1.0 : Ph[q - 1]) / (-re(dj));
+        if (use_uniform) { Ph[q] = (q == 0 ? 1.0 : Ph[q - 1]) / (-re(dj)); lPh[q] = (q == 0 ? 0.0 : lPh[q - 1]) - std::log(-re(dj)); }
         if (valid >= q) valid = q - 1;
         int sidx = find_source(j); if (sidx >= 0) contribute(q, cur_sensor, sidx);
         for (size_t e = 0; e < nb.size() && !aborted; e++) {
             u64 k = nb[e].first; auto Rjk = nb[e].second;
             if (Rjk == typename Model::S(0)) continue;
             S Wk = Wp[q] * S(Rjk); double absW = std::abs(Wk);
+            if (!std::isfinite(absW)) { aborted = true; abort_reason = "range: walk weight overflow at depth " + std::to_string(q + 1); return; }
             bool prune = (q + 1 > Qmax);
             double bh = 0, bf = 0;
             if (use_uniform || use_horizon) {
-                child_bounds(q + 1, k, absW * cmax_cur, use_uniform ? Ph[q] : 0.0, bh, bf);
+                bool sub = false;
+                child_bounds(q + 1, k, absW * cmax_cur, use_uniform ? Ph[q] : 0.0, bh, bf, sub);
+                if (sub) { double lbh, lbf; bound_logs(q + 1, k, absW * cmax_cur, lbh, lbf); bh = std::exp(lbh); bf = std::exp(lbf); range_bound_fixes++; }
                 double b = std::max(need_h ? bh : 0.0, need_f ? bf : 0.0);
                 if (b <= sp.tau) prune = true;
             }
@@ -580,8 +656,8 @@ template <class Model, class S> static int run_walker(const Model& Mconst, Model
             W.bd.omega, W.bd.lo, W.bd.imax, W.bd.beta, W.bd.hmin, W.bd.mu, W.bd.exact ? "true" : "false");
     fprintf(f, "\"params\": {\"dt\": %.17g, \"T\": %d, \"Q\": %d, \"tau\": %.17g, \"mode\": \"%s\", \"Slev\": %d, \"delta0\": %.17g, \"c0\": %.17g, \"taylorJ\": %d, \"dist\": \"%s\", \"distR\": %d, \"use_uniform\": %s, \"use_horizon\": %s, \"s_inf\": %.17g, \"s_hinv_inf\": %.17g},\n",
             sp.dt, sp.T, sp.Q, sp.tau, sp.mode.c_str(), W.Slev, W.delta0, re(W.c0), W.J, sp.dist.c_str(), sp.distR, W.use_uniform ? "true" : "false", W.use_horizon ? "true" : "false", W.s_inf, W.s_hinv_inf);
-    fprintf(f, "\"stats\": {\"visited\": %.17g, \"contributions\": %.17g, \"pruned\": %.17g, \"row_computations\": %.17g, \"max_depth\": %d, \"aborted\": %s, \"abort_reason\": \"%s\"},\n",
-            W.nvisit, W.ncontrib, W.npruned, W.nrowcomp, W.maxdepth, W.aborted ? "true" : "false", W.abort_reason.c_str());
+    fprintf(f, "\"stats\": {\"visited\": %.17g, \"contributions\": %.17g, \"pruned\": %.17g, \"row_computations\": %.17g, \"max_depth\": %d, \"aborted\": %s, \"abort_reason\": \"%s\", \"range_bound_fixes\": %.17g, \"range_loss_events\": %.17g, \"range_loss_max\": %.17g},\n",
+            W.nvisit, W.ncontrib, W.npruned, W.nrowcomp, W.maxdepth, W.aborted ? "true" : "false", W.abort_reason.c_str(), W.range_bound_fixes, W.range_loss_n, W.range_loss_max);
     // aborted traversals leave unvisited subtrees unbounded: certificate reported as 1e308 (JSON-safe), valid=false
     fprintf(f, "\"certificate\": {\"homogeneous\": %.17g, \"forced_per_unit_input\": %.17g, \"max_branch_h\": %.17g, \"max_branch_f\": %.17g, \"valid\": %s},\n",
             W.aborted ? 1e308 : W.cert_h.val(), W.aborted ? 1e308 : W.cert_f.val(), W.cert_h_max_branch, W.cert_f_max_branch,
