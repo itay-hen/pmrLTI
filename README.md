@@ -17,6 +17,30 @@ docs/            change summary, mathematical audit, literature audit, claim-evi
                  responses to the reviews of v6, v7 and v8, REPRODUCE.md (table/figure -> script -> data)
 ```
 
+## Release `v1.0-paper` (code and data for the walk-sum paper)
+
+The paper "Memory-efficient solution of high-dimensional linear differential equations by
+walk sums" (A. Kalev and I. Hen) cites this repository at tag `v1.0-paper`. That tag adds:
+
+```
+code/src/walker_v25.cpp          walker with log-domain certificate bounds (the version used for the paper's certificates)
+data/highdim_v25.json            reference data for Fig. 4 (lattice references and sampler records)
+bench/refresh_highdim_v25.py     recomputes data/highdim_v25.json and redraws Fig. 4 from tracked sampler runs
+tests/check_certificate_v25.py   regression test for the certificate arithmetic of walker_v25
+```
+
+Build and check:
+
+```bash
+g++ -O3 -march=native -std=c++17 -o code/walker_v25 code/src/walker_v25.cpp
+python3 tests/check_certificate_v25.py code/walker_v25
+python3 bench/refresh_highdim_v25.py data/highdim.json data/highdim_v25.json figures/highdim_v25.pdf
+```
+
+The timing comparisons in the paper were measured with the earlier build (`walker.cpp`); the
+certificate arithmetic of `walker_v25.cpp` was checked separately. The rest of this README
+describes the earlier revision package.
+
 ## Build
 
 ```
