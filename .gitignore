@@ -1,5 +1,4 @@
-# Whitelist: this folder also holds old drafts (diffEqPMR_v*.tex), PDFs, zips and
-# a duplicate snapshot (pmr_lti/). Only the live code, data and manuscript source are tracked.
+# Whitelist: only code, tests, benchmark drivers, data and figures are tracked.
 /*
 !/.gitignore
 !/README.md
@@ -9,27 +8,13 @@
 !/bench/
 !/data/
 !/figures/
-!/docs/
-!/manuscript/
 
 # build products
 /code/walker
+/code/walker_v25
+/code/bin/
+/figures/*.tex
 __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
-
-# internal review notes (not part of the code deposit)
-/docs/assessment.md
-/docs/response_to_review_v*.md
-
-# manuscript: sources only
-/manuscript/*.aux
-/manuscript/*.bbl
-/manuscript/*.blg
-/manuscript/*.log
-/manuscript/*.out
-/manuscript/*.pdf
-/manuscript/*.synctex.gz
-/manuscript/*Notes.bib
-/manuscript/*.zip

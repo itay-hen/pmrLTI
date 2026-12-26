@@ -1,7 +1,7 @@
-"""Generate LaTeX tables for the manuscript directly from data/*.json (no hand transcription)."""
+"""Generate LaTeX tables directly from data/*.json (no hand transcription)."""
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "data"); MS = os.path.join(ROOT, "manuscript")
+DATA = os.path.join(ROOT, "data"); MS = os.path.join(ROOT, "tables"); os.makedirs(MS, exist_ok=True)
 
 
 def load(n):
@@ -72,7 +72,7 @@ graph & $\mu$ & target & cert. & visited & time [s] & mem. [MB] & $R$ & states &
 \end{ruledtabular}
 \end{table*}
 """
-    open(os.path.join(ROOT, "figures", "tab_crossover_v6_archive.tex"), "w").write(tex)  # v6 table, kept for the record
+    open(os.path.join(MS, "tab_crossover_no_map.tex"), "w").write(tex)  # comparison without a distance map
 
 # ------------------------------------------------------------ crossover v2 (shared distance information)
 v2 = load("bench_crossover_v2_r3.json")

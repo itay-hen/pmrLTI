@@ -78,7 +78,11 @@ def run_walker(spec, workdir=None, timeout=None):
         fd = os.open(os.path.join(workdir, "out.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
         efd = os.open(os.path.join(workdir, "err.txt"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
         os.dup2(fd, 1); os.dup2(efd, 2)
-        os.execv(WALKER, [WALKER, path])
+        try:
+            os.execv(WALKER, [WALKER, path])
+        finally:  # reached only if the binary is missing: never let the child run on
+            os.write(2, b"cannot execute code/walker; build it first (see README.md)\n")
+            os._exit(127)
     _, status, ru = os.wait4(pid, 0)
     wall = time.perf_counter() - t0
     if os.WEXITSTATUS(status) != 0:

@@ -1,4 +1,4 @@
-"""Generate the manuscript figures from data/*.json (missing files are skipped)."""
+"""Generate the figures from data/*.json (missing files are skipped)."""
 import json, os, glob
 import numpy as np
 import matplotlib
@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
-OUT = [os.path.join(ROOT, "figures"), os.path.join(ROOT, "manuscript", "figures")]
+OUT = [os.path.join(ROOT, "figures")]
 for o in OUT:
     os.makedirs(o, exist_ok=True)
 # validated categorical order (dataviz reference palette, light mode); markers are the secondary encoding

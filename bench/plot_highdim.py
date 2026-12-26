@@ -19,4 +19,4 @@ ax[0].set_xticks([1, 10, 100, 1000]); ax[0].set_xticklabels(["0", "10", "100", "
 ax[0].set_ylabel(r"rms error of $\ln x_0(t)$")
 fig.legend(*ax[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False, fontsize=6.3, bbox_to_anchor=(.55, 1.04), handlelength=2.2)
 fig.tight_layout(rect=(0, 0, 1, .83), w_pad=.4)
-fig.savefig(os.path.join(H, "..", "figures", "highdim.pdf")); fig.savefig("/tmp/hd/highdim.png", dpi=220)
+fig.savefig(os.path.join(H, "..", "figures", "highdim.pdf"))
