@@ -52,7 +52,7 @@ To run the tests with `walker_v25`, copy it to `code/walker` first.
 | Stiffness | `bench/bench_stiff.py`, `bench/bench_stiff_local.py` | `bench_stiff.json`, `bench_stiff_local_idle.json` |
 | Many inputs and times | `bench/bench_batch.py`, `bench/bench_io.py` | `bench_batch.json`, `bench_io.json` |
 | Comparison with local truncation | `bench/bench_crossover_v2.py` (`DIST_R=3`), `bench/bench_ensemble.py`, `bench/bench_timing_repeat.py`, `bench/bench_crossover.py` (no distance map) | `bench_crossover_v2_r3.json`, `bench_ensemble.json`, `bench_timing_repeat.json`, `bench_crossover.json` |
-| Two real social networks | `code/src/mkcsr.cpp`, `bench/bench_realgraph.py`, `code/python/lanczos_ref.py` | `realgraph.json` |
+| Two real social networks | `code/src/mkcsr.cpp`, `bench/bench_realgraph.py`, `bench/bench_realgraph_ball.py`, `code/python/lanczos_ref.py` | `realgraph.json` |
 | Sampling in up to 200 dimensions (Fig. 4) | `bench/bench_highdim.py code/bin`, `bench/refresh_highdim_v25.py` | `highdim_v25.json` (sampler runs: `highdim.json`) |
 | One matrix element for DNA evolution with CpG-dependent rates | `bench/dna_em.py`, `bench/dna_lr.py`, `code/python/dna_exact.py`, `code/python/dna_exact_sparse.py` | `dna_human_chimp.txt`, `dna_human_chimp.json` |
 | Rare events in the yeast polarization model (not in the paper) | `bench/bench_yeast.py code/bin data/yeast.json`, `code/bin/ssa_yeast` | `yeast.json` |
