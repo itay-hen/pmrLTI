@@ -11,6 +11,7 @@ code/src/guided_*.cpp      guided continuous-time simulations used for compariso
 code/src/crn.cpp           walk sampler for reaction networks (rare-event probabilities; yeast polarization model)
 code/src/ssa_yeast.cpp     direct stochastic simulation of the yeast polarization model
 code/src/seqwalk.cpp       one transition probability of DNA sequence evolution with CpG-dependent rates
+code/src/mkcsr.cpp         converts an edge list of a real graph to the walker's format (A = -(1+delta) D + W)
 code/python/               harness, dense and high-precision references, formula checks, baselines
 tests/                     deterministic tests against dense references
 bench/                     benchmark drivers and figure scripts
@@ -24,6 +25,7 @@ figures/                   generated figures
 g++ -O3 -march=native -std=c++17 -o code/walker code/src/walker.cpp
 g++ -O3 -march=native -std=c++17 -o code/walker_v25 code/src/walker_v25.cpp
 mkdir -p code/bin
+g++ -O3 -std=c++17 -o code/bin/mkcsr code/src/mkcsr.cpp    # gzcat edges.txt.gz | code/bin/mkcsr delta graph.csr graph.meta
 for f in sampler guided_barrier guided_trial crn ssa_yeast seqwalk; do g++ -O3 -march=native -std=c++17 -pthread -o code/bin/$f code/src/$f.cpp; done
 pip install numpy scipy mpmath matplotlib pytest
 ```
@@ -50,6 +52,7 @@ To run the tests with `walker_v25`, copy it to `code/walker` first.
 | Stiffness | `bench/bench_stiff.py`, `bench/bench_stiff_local.py` | `bench_stiff.json`, `bench_stiff_local_idle.json` |
 | Many inputs and times | `bench/bench_batch.py`, `bench/bench_io.py` | `bench_batch.json`, `bench_io.json` |
 | Comparison with local truncation | `bench/bench_crossover_v2.py` (`DIST_R=3`), `bench/bench_ensemble.py`, `bench/bench_timing_repeat.py`, `bench/bench_crossover.py` (no distance map) | `bench_crossover_v2_r3.json`, `bench_ensemble.json`, `bench_timing_repeat.json`, `bench_crossover.json` |
+| Two real social networks | `code/src/mkcsr.cpp`, `bench/bench_realgraph.py`, `code/python/lanczos_ref.py` | `realgraph.json` |
 | Sampling in up to 200 dimensions (Fig. 4) | `bench/bench_highdim.py code/bin`, `bench/refresh_highdim_v25.py` | `highdim_v25.json` (sampler runs: `highdim.json`) |
 | One matrix element for DNA evolution with CpG-dependent rates | `bench/dna_em.py`, `bench/dna_lr.py`, `code/python/dna_exact.py`, `code/python/dna_exact_sparse.py` | `dna_human_chimp.txt`, `dna_human_chimp.json` |
 | Rare events in the yeast polarization model (not in the paper) | `bench/bench_yeast.py code/bin data/yeast.json`, `code/bin/ssa_yeast` | `yeast.json` |
