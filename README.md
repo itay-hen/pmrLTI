@@ -51,7 +51,7 @@ To run the tests with `walker_v25`, copy it to `code/walker` first.
 | Many inputs and times | `bench/bench_batch.py`, `bench/bench_io.py` | `bench_batch.json`, `bench_io.json` |
 | Comparison with local truncation | `bench/bench_crossover_v2.py` (`DIST_R=3`), `bench/bench_ensemble.py`, `bench/bench_timing_repeat.py`, `bench/bench_crossover.py` (no distance map) | `bench_crossover_v2_r3.json`, `bench_ensemble.json`, `bench_timing_repeat.json`, `bench_crossover.json` |
 | Sampling in up to 200 dimensions (Fig. 4) | `bench/bench_highdim.py code/bin`, `bench/refresh_highdim_v25.py` | `highdim_v25.json` (sampler runs: `highdim.json`) |
-| One matrix element for DNA evolution with CpG-dependent rates | `bench/dna_em.py`, `bench/dna_lr.py`, `code/python/dna_exact.py` | `dna_human_chimp.txt`, `dna_human_chimp.json` |
+| One matrix element for DNA evolution with CpG-dependent rates | `bench/dna_em.py`, `bench/dna_lr.py`, `code/python/dna_exact.py`, `code/python/dna_exact_sparse.py` | `dna_human_chimp.txt`, `dna_human_chimp.json` |
 | Rare events in the yeast polarization model (not in the paper) | `bench/bench_yeast.py code/bin data/yeast.json`, `code/bin/ssa_yeast` | `yeast.json` |
 | Unfavorable regimes | `bench/bench_hard.py`, `bench/bench_nonnormal.py` | `bench_hard_grid_osc_chain.json`, `bench_nonnormal.json` |
 

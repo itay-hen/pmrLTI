@@ -29,13 +29,13 @@ struct Kernel {
             double zn = z + f / g1; z = (zn > lo && zn < up) ? zn : (lo + up) / 2; }
         double lg = z * t, s2 = 0;
         for (int j = 0; j <= q; j++) { iv[j] = 1 / (z - y[j]); s2 += iv[j] * iv[j]; lg += log(iv[j]); }
-        double sg = 1 / sqrt(s2), sum = 0; const double H = 0.22;
-        for (int k = 0; k < 400; k++) {
-            double Y = k * H, ar = -sg * Y * Y / 4, ai = sg * Y, pr = 1, pi = 0;
+        double sg = 1 / sqrt(s2), sum = 0; const double H = 0.22, cv = min(0.25, 1 / (sg * t));   // flatter parabola for many nodes
+        for (int k = 0; k < 4000; k++) {
+            double Y = k * H, ar = -sg * cv * Y * Y, ai = sg * Y, pr = 1, pi = 0;
             for (int j = 0; j <= q; j++) { double a = 1 + ar * iv[j], c = ai * iv[j], n = pr * a - pi * c; pi = pr * c + pi * a; pr = n; }
             double m2 = pr * pr + pi * pi; if (!(m2 < 1e280)) break;
             double er = exp(ar * t), c = cos(ai * t) * er, s = sin(ai * t) * er;
-            double wr = (c * pr + s * pi) / m2, wi = (s * pr - c * pi) / m2, term = wr - wi * Y / 2;
+            double wr = (c * pr + s * pi) / m2, wi = (s * pr - c * pi) / m2, term = wr - wi * 2 * cv * Y;
             sum += k ? 2 * term : term; if (er / sqrt(m2) * (1 + Y) < 1e-16) break; }
         return lg + log(sum * sg * H / (2 * M_PI));
     }
@@ -61,8 +61,8 @@ struct Chain {
     bool eval(const vector<Ev>& W, const vector<double>& T, double& L) {
         double R0 = 0; int ncg = 0; double tsx = 0, tvx = 0;
         // composition part and CpG count of x are precomputed lazily
-        static thread_local int cachedL = -1; static thread_local double cR0, cts, ctv; static thread_local int cncg;
-        if (cachedL != M.L) { cR0 = 0; cts = 0; ctv = 0; cncg = 0; for (int i = 0; i < M.L; i++) { int a = M.x[i]; cts += M.pi[a ^ 2]; ctv += 1 - M.pi[a] - M.pi[a ^ 2];
+        static thread_local int cachedL = -1; static thread_local double cts, ctv; static thread_local int cncg;
+        if (cachedL != M.L) { cts = 0; ctv = 0; cncg = 0; for (int i = 0; i < M.L; i++) { int a = M.x[i]; cts += M.pi[a ^ 2]; ctv += 1 - M.pi[a] - M.pi[a ^ 2];
                 if (i + 1 < M.L && a == 1 && M.x[i + 1] == 2) cncg++; } cachedL = M.L; }
         tsx = cts; tvx = ctv; ncg = cncg; (void)R0;
         nod.clear(); Rk.clear(); ncgk.clear(); tsk.clear(); tvk.clear(); L = 0; cnt[0] = cnt[1] = cnt[2] = 0; bool ok = true; size_t done = 0; int mism = 0;
@@ -87,28 +87,42 @@ struct Chain {
     long acc = 0, tot = 0;
     void move() {
         int q = (int)w.size(); double u = U(), lr = 0; wn = w; tn = tm; tot++;
-        if (u < 0.2) {           // insert a detour (i: c->b, b->c) as an adjacent pair
-            int p = (int)(U() * (q + 1)), i = (int)(U() * M.L); int c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b;
-            int b = (c + 1 + (int)(U() * 3)) & 3; wn.insert(wn.begin() + p, {i, c}); wn.insert(wn.begin() + p, {i, b}); lr = log(3.0 * M.L);
-            if (timed) { double lo = p ? tm[p - 1] : 0, hi = p < q ? tm[p] : M.t, a = lo + U() * (hi - lo), b2 = lo + U() * (hi - lo); if (a > b2) swap(a, b2);
-                tn.insert(tn.begin() + p, b2); tn.insert(tn.begin() + p, a); lr += log((hi - lo) * (hi - lo) / 2); } }
-        else if (u < 0.4) {      // delete an adjacent detour
-            if (q < 2) return; int p = (int)(U() * (q - 1)); if (w[p].site != w[p + 1].site) return;
-            int i = w[p].site, c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b; if (w[p + 1].b != c) return;
-            wn.erase(wn.begin() + p, wn.begin() + p + 2); lr = -log(3.0 * M.L);
-            if (timed) { double lo = p ? tm[p - 1] : 0, hi = p + 2 < q ? tm[p + 2] : M.t; tn.erase(tn.begin() + p, tn.begin() + p + 2); lr -= log((hi - lo) * (hi - lo) / 2); } }
-        else if (u < 0.5) {      // split one event c->d into c->b, b->d
-            if (!q) return; int p = (int)(U() * q), i = w[p].site, c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b; int d = w[p].b;
-            int b; do b = (int)(U() * 4); while (b == c || b == d); wn.insert(wn.begin() + p, {i, b}); lr = log(2.0);
-            if (timed) { double lo = p ? tm[p - 1] : 0, hi = p + 1 < q ? tm[p + 1] : M.t, a = lo + U() * (hi - lo), b2 = lo + U() * (hi - lo); if (a > b2) swap(a, b2);
-                tn[p] = a; tn.insert(tn.begin() + p + 1, b2); lr += log((hi - lo) / 2); } }
-        else if (u < 0.6) {      // merge c->b, b->d (d != c) into c->d
-            if (q < 2) return; int p = (int)(U() * (q - 1)); if (w[p].site != w[p + 1].site) return;
-            int i = w[p].site, c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b; if (w[p + 1].b == c) return;
-            wn.erase(wn.begin() + p); lr = -log(2.0);
-            if (timed) { double lo = p ? tm[p - 1] : 0, hi = p + 2 < q ? tm[p + 2] : M.t; tn.erase(tn.begin() + p + 1); tn[p] = lo + U() * (hi - lo); lr -= log((hi - lo) / 2); } }
-        else if (u < 0.85) {     // exchange adjacent events at different sites
+        auto before = [&](int i, int p) { int c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b; return c; };
+        auto gap = [&](const vector<double>& T, int r) { double lo = r ? T[r - 1] : 0, hi = r < (int)T.size() ? T[r] : M.t; return make_pair(lo, hi); };
+        if (u < 0.15) {          // insert a detour at one site: c->b in slot a and b->c in slot b2 >= a, no event at that site in between
+            int a = (int)(U() * (q + 1)), b2 = (int)(U() * (q + 1)), i = (int)(U() * M.L); if (a > b2) swap(a, b2);
+            for (int k = a; k < b2; k++) if (w[k].site == i) return;
+            int c = before(i, a), b = (c + 1 + (int)(U() * 3)) & 3;
+            wn.insert(wn.begin() + b2, {i, c}); wn.insert(wn.begin() + a, {i, b});
+            lr = log(3.0 * M.L) - log(q + 2.0) + 2 * log(q + 1.0) - (a == b2 ? 0 : log(2.0));
+            if (timed) { auto ga = gap(tm, a), gb = gap(tm, b2); double t1 = ga.first + U() * (ga.second - ga.first), t2 = gb.first + U() * (gb.second - gb.first); if (a == b2 && t1 > t2) swap(t1, t2);
+                tn.insert(tn.begin() + b2, t2); tn.insert(tn.begin() + a, t1); lr += log((ga.second - ga.first) * (gb.second - gb.first)) - (a == b2 ? log(2.0) : 0); } }
+        else if (u < 0.3) {      // delete a detour: an event and the next event at its site, if that one restores the base
+            if (q < 2) return; int p = (int)(U() * q), i = w[p].site, nx = -1; for (int k = p + 1; k < q; k++) if (w[k].site == i) { nx = k; break; } if (nx < 0) return;
+            if (w[nx].b != before(i, p)) return; int a = p, b2 = nx - 1, q0 = q - 2;
+            wn.erase(wn.begin() + nx); wn.erase(wn.begin() + p);
+            lr = -(log(3.0 * M.L) - log(q0 + 2.0) + 2 * log(q0 + 1.0) - (a == b2 ? 0 : log(2.0)));
+            if (timed) { tn.erase(tn.begin() + nx); tn.erase(tn.begin() + p); auto ga = gap(tn, a), gb = gap(tn, b2);
+                lr -= log((ga.second - ga.first) * (gb.second - gb.first)) - (a == b2 ? log(2.0) : 0); } }
+        else if (u < 0.4) {      // split c->d into c->b and b->d, the new event placed in any slot not across an event at that site
+            if (!q) return; int p = (int)(U() * q), i = w[p].site, c = before(i, p), d = w[p].b, r = (int)(U() * (q + 1));
+            int b; do b = (int)(U() * 4); while (b == c || b == d);
+            if (r <= p) { for (int k = r; k < p; k++) if (w[k].site == i) return; wn.insert(wn.begin() + r, {i, b}); }
+            else { for (int k = p + 1; k < r; k++) if (w[k].site == i) return; wn[p].b = b; wn.insert(wn.begin() + r, {i, d}); }
+            lr = log((double)q);
+            if (timed) { auto g = gap(tm, r); tn.insert(tn.begin() + r, g.first + U() * (g.second - g.first)); lr += log(g.second - g.first); } }
+        else if (u < 0.5) {      // merge an event with the next one at its site (c->b, b->d, d != c) into c->d, keeping either position
+            if (q < 2) return; int p = (int)(U() * q), i = w[p].site, nx = -1; for (int k = p + 1; k < q; k++) if (w[k].site == i) { nx = k; break; } if (nx < 0) return;
+            int c = before(i, p), d = w[nx].b; if (d == c) return; int r;
+            if (U() < 0.5) { wn.erase(wn.begin() + p); r = p; } else { wn[p].b = d; wn.erase(wn.begin() + nx); r = nx; }
+            lr = -log(q - 1.0);
+            if (timed) { tn.erase(tn.begin() + r); auto g = gap(tn, r); lr -= log(g.second - g.first); } }
+        else if (u < 0.6) {      // exchange adjacent events at different sites
             if (q < 2) return; int p = (int)(U() * (q - 1)); if (w[p].site == w[p + 1].site) return; swap(wn[p], wn[p + 1]); }
+        else if (u < 0.85) {     // move one event to another position, not across an event at its own site (times keep their slots)
+            if (q < 2) return; int p = (int)(U() * q), r = (int)(U() * (q - 1)); if (r >= p) r++;
+            int lo = min(p, r), hi = max(p, r); for (int k = lo; k <= hi; k++) if (k != p && w[k].site == w[p].site) return;
+            if (r > p) rotate(wn.begin() + p, wn.begin() + p + 1, wn.begin() + r + 1); else rotate(wn.begin() + r, wn.begin() + p, wn.begin() + p + 1); }
         else if (u < 0.9 || !timed) {  // relabel an intermediate base
             if (!q) return; int p = (int)(U() * q), i = w[p].site; int nx = -1; for (int k = p + 1; k < q; k++) if (w[k].site == i) { nx = k; break; } if (nx < 0) return;
             int c = M.x[i]; for (int k = 0; k < p; k++) if (w[k].site == i) c = w[k].b; int d = w[nx].b, b = (int)(U() * 4); if (b == c || b == d || b == w[p].b) return; wn[p].b = b; }
@@ -140,7 +154,8 @@ int main(int argc, char** argv) {
         double a = log(lam0), b = log(M.lam); ls[i] = exp(a + (b - a) * (1 + z) / 2); wt[i] = (b - a) / ((1 - z * z) * pp * pp); }
     vector<Stats> St(nch); vector<double> ar(nch), mv(nch); vector<thread> th;
     for (int i = 0; i < nch; i++) th.emplace_back([&, i] { Chain C(M, timed, ls[i], seed * 1000 + i); double t0 = now();
-        while (true) { int every = timed ? 50 : max(50, 4 * (int)C.w.size()); for (int k = 0; k < every; k++) C.move(); double el = now() - t0; if (el > sec) break; if (el > 0.2 * sec) C.measure(St[i]); }
+        const int every = timed ? 50 : max(50, 4 * (int)C.w.size());   // fixed: an interval that follows the walk length biases the averages
+        while (true) { for (int k = 0; k < every; k++) C.move(); double el = now() - t0; if (el > sec) break; if (el > 0.2 * sec) C.measure(St[i]); }
         ar[i] = (double)C.acc / C.tot; mv[i] = C.tot; });
     for (auto& z : th) z.join();
     double dl = 0; printf("{\"chains\": [");

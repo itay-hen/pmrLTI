@@ -15,7 +15,7 @@ def lnP0(t, kappa):
             if a != b: Q[a, b] = pi[b] * (kappa if (a ^ b) == 2 else 1)
         Q[a, a] = -Q[a].sum()
     return float((cnt * np.log(expm(t * Q))).sum())
-t, kappa, lam = 0.007060, 4.074, 6.57
+t, kappa, lam = 0.007088, 4.10, 6.87
 r = minimize(lambda p: -lnP0(math.exp(p[0]), math.exp(p[1])), [math.log(t), math.log(kappa)], method="Nelder-Mead", options=dict(xatol=1e-8, fatol=1e-9))
 t0, k0 = math.exp(r.x[0]), math.exp(r.x[1])
 print(f"independent-site model: max lnP = {-r.fun:.4f} at t={t0:.6f} kappa={k0:.4f};  lnP0 at CpG-model (t,kappa) = {lnP0(t, kappa):.4f}", flush=True)
