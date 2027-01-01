@@ -1,0 +1,380 @@
+{
+ "machine": "Apple M3 Max, 64 GB; single runs",
+ "note": "walk_search_s: cold threshold search; build_s: construction of the adaptive set; taylor_s: certified Taylor integration; krylov.arnoldi_s: Arnoldi iteration to dimension m (agreement with the Taylor outputs below 1e-8; m = null where agreement stalled between 1e-8 and 1.5e-8 within 150 steps). Memory fields are not measured on macOS.",
+ "records": [
+  {
+   "deg": 16,
+   "seed": 7,
+   "actuator": 1234567,
+   "walk_final_s": 0.835175,
+   "walk_search_s": 1.010819,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 57857,
+   "build_s": 0.333093,
+   "taylor_s": 0.73426,
+   "matvecs": 3000,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.0113793,
+    "dev_kernel": 5.189143135585911e-09,
+    "dev_step": 5.389292345725494e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 7,
+   "actuator": 987654321,
+   "walk_final_s": 0.997473,
+   "walk_search_s": 1.190231,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 372386,
+   "build_s": 2.640676,
+   "taylor_s": 7.240927,
+   "matvecs": 3006,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.14838,
+    "dev_kernel": 6.5420781958422975e-09,
+    "dev_step": 3.0724103816659465e-12,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 7,
+   "actuator": 1099511640121,
+   "walk_final_s": 0.987664,
+   "walk_search_s": 1.165919,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 330332,
+   "build_s": 3.058551,
+   "taylor_s": 7.181139,
+   "matvecs": 3002,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": null,
+    "last_dev": 1.4677601947673754e-08,
+    "M": 150
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 11,
+   "actuator": 1234567,
+   "walk_final_s": 1.178733,
+   "walk_search_s": 1.537001,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 543858,
+   "build_s": 4.679028,
+   "taylor_s": 7.361124,
+   "matvecs": 3025,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.161047,
+    "dev_kernel": 9.004757592888496e-09,
+    "dev_step": 1.6930346014021325e-12,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 11,
+   "actuator": 987654321,
+   "walk_final_s": 1.169217,
+   "walk_search_s": 1.401117,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 389975,
+   "build_s": 3.247099,
+   "taylor_s": 8.067906,
+   "matvecs": 2997,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.115096,
+    "dev_kernel": 3.260365284970296e-09,
+    "dev_step": 1.7430917820249192e-12,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 11,
+   "actuator": 1099511640121,
+   "walk_final_s": 1.127456,
+   "walk_search_s": 1.61393,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 584648,
+   "build_s": 4.150084,
+   "taylor_s": 7.54455,
+   "matvecs": 3039,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": null,
+    "last_dev": 1.0260094706341331e-08,
+    "M": 150
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 23,
+   "actuator": 1234567,
+   "walk_final_s": 1.08575,
+   "walk_search_s": 1.355981,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 469800,
+   "build_s": 2.851757,
+   "taylor_s": 10.627899,
+   "matvecs": 3014,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.143096,
+    "dev_kernel": 7.495959863492152e-09,
+    "dev_step": 8.782835569931535e-13,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 23,
+   "actuator": 987654321,
+   "walk_final_s": 0.80715,
+   "walk_search_s": 0.9806980000000001,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 241344,
+   "build_s": 1.296374,
+   "taylor_s": 3.452453,
+   "matvecs": 2988,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.0859022,
+    "dev_kernel": 8.947491507151863e-09,
+    "dev_step": 1.1156839341275315e-12,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 16,
+   "seed": 23,
+   "actuator": 1099511640121,
+   "walk_final_s": 0.911252,
+   "walk_search_s": 1.1119709999999998,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 359019,
+   "build_s": 2.24579,
+   "taylor_s": 7.053987,
+   "matvecs": 3006,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.127948,
+    "dev_kernel": 6.931735297859153e-09,
+    "dev_step": 3.401234155431254e-12,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 7,
+   "actuator": 1234567,
+   "walk_final_s": 3.922419,
+   "walk_search_s": 4.306023000000001,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 272662,
+   "build_s": 4.982705,
+   "taylor_s": 14.062435,
+   "matvecs": 5792,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.0521871,
+    "dev_kernel": 1.950017800012027e-09,
+    "dev_step": 1.6210608723421505e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 7,
+   "actuator": 987654321,
+   "walk_final_s": 4.329482,
+   "walk_search_s": 5.050138,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 490091,
+   "build_s": 11.808666,
+   "taylor_s": 29.143101,
+   "matvecs": 5824,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.0914759,
+    "dev_kernel": 2.7422003159947167e-09,
+    "dev_step": 3.2958905396562876e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 7,
+   "actuator": 1099511640121,
+   "walk_final_s": 4.250019,
+   "walk_search_s": 4.752707999999999,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 439308,
+   "build_s": 7.688244,
+   "taylor_s": 28.339127,
+   "matvecs": 5828,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.027331,
+    "dev_kernel": 8.221093073012067e-09,
+    "dev_step": 7.217659785813124e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 11,
+   "actuator": 1234567,
+   "walk_final_s": 4.937041,
+   "walk_search_s": 8.119623,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 985089,
+   "build_s": 53.359829,
+   "taylor_s": 34.988171,
+   "matvecs": 5834,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.399481,
+    "dev_kernel": 4.774297332059058e-09,
+    "dev_step": 1.2288781103819701e-14,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 11,
+   "actuator": 987654321,
+   "walk_final_s": 4.13265,
+   "walk_search_s": 4.790448,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 506809,
+   "build_s": 11.015297,
+   "taylor_s": 25.402106,
+   "matvecs": 5807,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 10,
+    "arnoldi_s": 0.182598,
+    "dev_kernel": 1.1989657091870816e-09,
+    "dev_step": 1.6856308016066635e-13,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 11,
+   "actuator": 1099511640121,
+   "walk_final_s": 3.903033,
+   "walk_search_s": 7.414219,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 985089,
+   "build_s": 48.557644,
+   "taylor_s": 28.773858,
+   "matvecs": 5852,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.10119,
+    "dev_kernel": 6.643944544374759e-09,
+    "dev_step": 8.915956757615806e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 23,
+   "actuator": 1234567,
+   "walk_final_s": 3.368112,
+   "walk_search_s": 4.504817,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 620146,
+   "build_s": 11.76168,
+   "taylor_s": 17.995526,
+   "matvecs": 5833,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.0657595,
+    "dev_kernel": 8.180035206920705e-09,
+    "dev_step": 7.032616086699583e-10,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 23,
+   "actuator": 987654321,
+   "walk_final_s": 2.927796,
+   "walk_search_s": 3.269598,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 313250,
+   "build_s": 3.864046,
+   "taylor_s": 12.414269,
+   "matvecs": 5800,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.062812,
+    "dev_kernel": 8.201198612519197e-10,
+    "dev_step": 6.265046294251508e-11,
+    "peak_rss_kb": -1
+   }
+  },
+  {
+   "deg": 32,
+   "seed": 23,
+   "actuator": 1099511640121,
+   "walk_final_s": 3.235047,
+   "walk_search_s": 3.6473419999999996,
+   "walk_reached": true,
+   "walk_rss_kb": -1,
+   "n": 477140,
+   "build_s": 6.747919,
+   "taylor_s": 39.899136,
+   "matvecs": 5823,
+   "local_rss_kb": -1,
+   "krylov": {
+    "m": 5,
+    "arnoldi_s": 0.341395,
+    "dev_kernel": 7.303676444235865e-09,
+    "dev_step": 8.380351707720779e-10,
+    "peak_rss_kb": -1
+   }
+  }
+ ]
+}

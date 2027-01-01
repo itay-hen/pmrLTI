@@ -980,6 +980,27 @@ template <class Model> static int adaptive_solve(Model& M, const Spec& sp, doubl
     if (skip) { o.yk.assign(sp.T + 1, 0.0); o.ys.assign(sp.T + 1, 0.0); o.bound_k = o.bound_s = -1; }
     else o = propagate(L, sp.dt, sp.T, do_k, do_s, budget > 0 ? budget : 1e-300);
     double t_solve = now_s() - t1;
+    if (getenv("KRYLOV_OUT") && !skip) {  // Arnoldi from b on the retained set; H, c^T V and cumulative times are written for post-processing
+        size_t n = L.nodes.size(); int mmaxk = getenv("KRYLOV_M") ? atoi(getenv("KRYLOV_M")) : 150;
+        vector<double> b(n, 0.0), c(n, 0.0); for (auto& e : L.srcs) b[e.first] += e.second; for (auto& e : L.sens) c[e.first] += e.second;
+        double beta0 = 0; for (double x : b) beta0 += x * x; beta0 = std::sqrt(beta0);
+        vector<vector<double>> V; vector<vector<double>> H; vector<double> cv, tcum; vector<double> w(n);
+        double tk0 = now_s(); V.emplace_back(n); for (size_t a = 0; a < n; a++) V[0][a] = b[a] / beta0;
+        for (int j = 0; j < mmaxk; j++) {
+            const vector<double>& x = V[j]; double cj = 0;
+            for (size_t a = 0; a < n; a++) { double sacc = L.dg[a] * x[a]; for (uint32_t p = L.rp[a]; p < L.rp[a + 1]; p++) sacc += L.vv[p] * x[L.ci[p]]; w[a] = sacc; cj += c[a] * x[a]; }
+            cv.push_back(cj); vector<double> hcol(j + 2, 0.0);
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= j; i++) { double d = 0; for (size_t a = 0; a < n; a++) d += V[i][a] * w[a]; for (size_t a = 0; a < n; a++) w[a] -= d * V[i][a]; hcol[i] += d; }
+            double nb = 0; for (double xx : w) nb += xx * xx; nb = std::sqrt(nb); hcol[j + 1] = nb; H.push_back(hcol); tcum.push_back(now_s() - tk0);
+            if (nb < 1e-300) break;
+            V.emplace_back(n); for (size_t a = 0; a < n; a++) V[j + 1][a] = w[a] / nb;
+        }
+        FILE* f = fopen(getenv("KRYLOV_OUT"), "w"); fprintf(f, "{\"beta0\": %.17g, \"n\": %zu, \"peak_rss_kb\": %ld, \"cv\": [", beta0, n, peak_rss_kb());
+        for (size_t i = 0; i < cv.size(); i++) fprintf(f, "%s%.17g", i ? "," : "", cv[i]);
+        fprintf(f, "], \"tcum\": ["); for (size_t i = 0; i < tcum.size(); i++) fprintf(f, "%s%.6g", i ? "," : "", tcum[i]);
+        fprintf(f, "], \"H\": ["); for (size_t j = 0; j < H.size(); j++) { fprintf(f, "%s[", j ? "," : ""); for (size_t i = 0; i < H[j].size(); i++) fprintf(f, "%s%.17g", i ? "," : "", H[j][i]); fprintf(f, "]"); }
+        fprintf(f, "]}\n"); fclose(f);
+    }
     char ex[512]; snprintf(ex, sizeof ex, "\"target\": %.6g, \"spatial_fraction\": %.3g, \"which\": \"%c\", \"cert_spatial\": %.6g, \"cert_h\": %.6g, \"cert_f\": %.6g, "
         "\"rounds\": %d, \"solves\": %d, \"jacobi_iters\": %zu, \"theta_final\": %.6g, \"mu\": %.17g, \"hit_maxn\": %s, \"budget\": %.6g, \"propagated\": %s, ",
         target, sfrac, which, cert, cert_h, cert_f, rounds, solves, jac_iters, theta, mu, L.nodes.size() >= maxn ? "true" : "false", budget, skip ? "false" : "true");
