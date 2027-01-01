@@ -10,6 +10,7 @@ code/src/sampler.cpp       Monte Carlo sampler of walks (analytic or explicitly 
 code/src/guided_*.cpp      guided continuous-time simulations used for comparison
 code/src/crn.cpp           walk sampler for reaction networks (rare-event probabilities; yeast polarization model)
 code/src/ssa_yeast.cpp     direct stochastic simulation of the yeast polarization model
+code/src/seqwalk.cpp       one transition probability of DNA sequence evolution with CpG-dependent rates
 code/python/               harness, dense and high-precision references, formula checks, baselines
 tests/                     deterministic tests against dense references
 bench/                     benchmark drivers and figure scripts
@@ -23,7 +24,7 @@ figures/                   generated figures
 g++ -O3 -march=native -std=c++17 -o code/walker code/src/walker.cpp
 g++ -O3 -march=native -std=c++17 -o code/walker_v25 code/src/walker_v25.cpp
 mkdir -p code/bin
-for f in sampler guided_barrier guided_trial crn ssa_yeast; do g++ -O3 -march=native -std=c++17 -pthread -o code/bin/$f code/src/$f.cpp; done
+for f in sampler guided_barrier guided_trial crn ssa_yeast seqwalk; do g++ -O3 -march=native -std=c++17 -pthread -o code/bin/$f code/src/$f.cpp; done
 pip install numpy scipy mpmath matplotlib pytest
 ```
 
@@ -50,7 +51,8 @@ To run the tests with `walker_v25`, copy it to `code/walker` first.
 | Many inputs and times | `bench/bench_batch.py`, `bench/bench_io.py` | `bench_batch.json`, `bench_io.json` |
 | Comparison with local truncation | `bench/bench_crossover_v2.py` (`DIST_R=3`), `bench/bench_ensemble.py`, `bench/bench_timing_repeat.py`, `bench/bench_crossover.py` (no distance map) | `bench_crossover_v2_r3.json`, `bench_ensemble.json`, `bench_timing_repeat.json`, `bench_crossover.json` |
 | Sampling in up to 200 dimensions (Fig. 4) | `bench/bench_highdim.py code/bin`, `bench/refresh_highdim_v25.py` | `highdim_v25.json` (sampler runs: `highdim.json`) |
-| Rare events in the yeast polarization model | `bench/bench_yeast.py code/bin data/yeast.json`, `code/bin/ssa_yeast` | `yeast.json` |
+| One matrix element for DNA evolution with CpG-dependent rates | `bench/dna_em.py`, `bench/dna_lr.py`, `code/python/dna_exact.py` | `dna_human_chimp.txt`, `dna_human_chimp.json` |
+| Rare events in the yeast polarization model (not in the paper) | `bench/bench_yeast.py code/bin data/yeast.json`, `code/bin/ssa_yeast` | `yeast.json` |
 | Unfavorable regimes | `bench/bench_hard.py`, `bench/bench_nonnormal.py` | `bench_hard_grid_osc_chain.json`, `bench_nonnormal.json` |
 
 `bench/make_figures.py` redraws Figs. 2 and 3 (`figures/fig_certificate.pdf`, `figures/fig_scaling.pdf`). Fig. 4 is
