@@ -585,5 +585,8 @@
   "walk": 1.965396,
   "time": 1.967013
  },
- "peak_rss_bytes_walk": 3276800
+ "peak_rss_bytes": {
+  "walk_8_threads": 3276800,
+  "walk_12_threads_integration": 3915776
+ }
 }
